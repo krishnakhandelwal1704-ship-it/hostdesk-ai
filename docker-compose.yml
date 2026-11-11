@@ -1,0 +1,16 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: hostdesk_postgres
+    restart: always
+    environment:
+      POSTGRES_USER: hostdesk
+      POSTGRES_PASSWORD: hostdesk_password
+      POSTGRES_DB: hostdesk_db
+    ports:
+      - "5433:5432"
+    volumes:
+      - hostdesk_pgdata:/var/lib/postgresql/data
+
+volumes:
+  hostdesk_pgdata:
