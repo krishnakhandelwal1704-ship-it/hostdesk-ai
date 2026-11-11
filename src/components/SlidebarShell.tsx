@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import {
   Ticket,
   PlusCircle,
@@ -14,6 +14,7 @@ import {
   LogOut,
   UserPlus,
   ShieldCheck,
+  Headset,
 } from "lucide-react";
 import { SupportChatWidget } from "@/components/SupportChatWidget";
 
@@ -29,12 +30,17 @@ export function SlidebarShell({
   children,
 }: SlidebarShellProps) {
   const pathname = usePathname();
-  const router = useRouter();
-  const isStaff = role === "admin" || role === "agent";
+  const isAdmin = role === "admin";
+  const isAgent = role === "agent";
+  const isStaff = isAdmin || isAgent;
 
   const customerNav = [
     { href: "/tickets", label: "My Tickets", icon: Ticket },
     { href: "/tickets/new", label: "New Ticket", icon: PlusCircle },
+  ];
+
+  const agentNav = [
+    { href: "/agent/tickets", label: "Ticket Queue", icon: ListChecks },
   ];
 
   const adminWorkspaceNav = [
@@ -60,7 +66,7 @@ export function SlidebarShell({
 
   function isActiveLink(href: string) {
     if (href === "/admin") {
-      return pathname === "/admin" || pathname === "/agent";
+      return pathname === "/admin";
     }
     return pathname === href || pathname.startsWith(href + "/");
   }
@@ -76,7 +82,7 @@ export function SlidebarShell({
             </span>
           </div>
 
-          {isStaff ? (
+          {isAdmin ? (
             <>
               <div className="space-y-1">
                 <p className="px-2.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
@@ -130,6 +136,32 @@ export function SlidebarShell({
                 </nav>
               </div>
             </>
+          ) : isAgent ? (
+            <div className="space-y-1">
+              <p className="px-2.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                Agent Workspace
+              </p>
+              <nav className="space-y-1 pt-1">
+                {agentNav.map((item) => {
+                  const Icon = item.icon;
+                  const active = isActiveLink(item.href);
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+                        active
+                          ? "bg-slate-900 text-white"
+                          : "text-slate-700 hover:bg-slate-100 hover:text-slate-900"
+                      }`}
+                    >
+                      <Icon className="h-4 w-4 shrink-0" />
+                      <span>{item.label}</span>
+                    </Link>
+                  );
+                })}
+              </nav>
+            </div>
           ) : (
             <div className="space-y-1">
               <p className="px-2.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
@@ -169,13 +201,16 @@ export function SlidebarShell({
             </div>
             <span
               className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium ${
-                isStaff
+                isAdmin
                   ? "bg-slate-900 text-white"
+                  : isAgent
+                  ? "bg-slate-700 text-white"
                   : "bg-slate-200 text-slate-800"
               }`}
             >
-              {isStaff && <ShieldCheck className="h-3 w-3" />}
-              {isStaff ? "Admin" : "User"}
+              {isAdmin && <ShieldCheck className="h-3 w-3" />}
+              {isAgent && <Headset className="h-3 w-3" />}
+              {isAdmin ? "Admin" : isAgent ? "Agent" : "User"}
             </span>
           </div>
 
@@ -204,7 +239,11 @@ export function SlidebarShell({
         <header className="h-14 border-b border-slate-200 bg-white px-6 flex items-center justify-between">
           <div className="flex items-center gap-2 text-sm font-medium text-slate-700">
             <span>
-              {isStaff ? "Admin Panel • Support Operations" : "User Panel • Support Portal"}
+              {isAdmin
+                ? "Admin Panel • Support Operations"
+                : isAgent
+                ? "Agent Panel • Ticket Queue"
+                : "User Panel • Support Portal"}
             </span>
             <span className="text-slate-300">•</span>
             <span className="text-xs text-slate-500">

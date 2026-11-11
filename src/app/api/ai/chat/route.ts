@@ -17,7 +17,6 @@ function isPersonalOrBillingQuery(text: string): boolean {
     "my server",
     "my domain",
     "my ticket",
-    "personal",
     "mera account",
     "mera bill",
     "mera invoice",
@@ -36,56 +35,99 @@ function getMailCompanyMessage(lang: string): string {
   return `This is related to your personal account, refund, or invoice/billing. Please mail the company or website support team at ${SUPPORT_EMAIL} or click '+ Create Ticket' for help.`;
 }
 
-function getSmartAnswer(question: string, lang: string): string {
-  const q = question.toLowerCase().trim();
+async function fetchOpenAIReply(
+  history: Array<{ role: "user" | "assistant"; content: string }>,
+  selectedLanguage: string
+): Promise<string | null> {
+  const apiKey = process.env.OPENAI_API_KEY?.trim();
+  if (!apiKey) return null;
 
-  if (q.includes("ssl") || q.includes("dns") || q.includes("ss")) {
-    if (lang === "Hindi") {
-      return "DNS (Domain Name System) डोमेन नाम को सर्वर के IP पते से जोड़ता है (जैसे A, CNAME, MX रिकॉर्ड)। SSL/TLS ब्राउज़र और सर्वर के बीच के डेटा को एन्क्रिप्ट करके HTTPS के ज़रिये सुरक्षित कनेक्शन बनाता है।";
-    }
-    if (lang === "Hinglish") {
-      return "DNS (Domain Name System) domain name ko server ke IP address se map karta hai (A, CNAME, MX records ke zariye). SSL/TLS browser aur server ke beech data ko encrypt karke HTTPS secure banata hai.";
-    }
-    return "DNS (Domain Name System) resolves domain names to server IP addresses using records like A, AAAA, CNAME, MX, and TXT. SSL/TLS encrypts traffic between the client and server so connections run securely over HTTPS.";
-  }
+  try {
+    const response = await fetch("https://api.openai.com/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        model: "gpt-4o-mini",
+        temperature: 0.7,
+        messages: [
+          {
+            role: "system",
+            content: `You are a helpful, knowledgeable AI assistant inside HostDesk. Answer EVERY general, educational, coding, science, history, math, life, or technical question directly, clearly, and thoroughly in "${selectedLanguage}". Never refuse general questions or push human support tickets for general knowledge questions. Only if the user specifically asks about their personal account, refund, or invoice/billing, tell them to mail ${SUPPORT_EMAIL}.`,
+          },
+          ...history,
+        ],
+      }),
+    });
 
-  if (q === "what is api" || q.includes("what is an api") || q.includes("explain api")) {
-    if (lang === "Hindi") {
-      return "API (Application Programming Interface) दो सॉफ़्टवेयर या ऐप्स के बीच डेटा और रिक्वेस्ट भेजने-लेने का एक माध्यम है, जैसे फ्रंटएंड का बैकएंड या किसी AI सेवा से बात करना।";
-    }
-    if (lang === "Hinglish") {
-      return "API (Application Programming Interface) ek interface hota hai jisse do software systems aapas mein data aur requests exchange karte hain.";
-    }
-    return "An API (Application Programming Interface) is a set of rules and endpoints that allows one software application to communicate with and request data or actions from another service.";
+    if (!response.ok) return null;
+    const data = await response.json().catch(() => null);
+    return data?.choices?.[0]?.message?.content?.trim() || null;
+  } catch {
+    return null;
   }
+}
 
-  if (q.includes("transformer")) {
-    if (lang === "Hindi") {
-      return "Transformer एक deep learning आर्किटेक्चर है जो self-attention के ज़रिये पूरे इनपुट के शब्दों के बीच का संबंध एक साथ समझता है और आधुनिक AI व LLM मॉडल्स का आधार है।";
-    }
-    if (lang === "Hinglish") {
-      return "Transformer ek deep learning architecture hai jo self-attention ke zariye sentence ke tokens ka context ek saath samajhta hai aur modern AI/LLM models mein use hota hai.";
-    }
-    return "A Transformer is a deep learning architecture that uses self-attention to process tokens in parallel and capture relationships across sequences, powering modern AI and language models.";
-  }
+async function fetchPublicLlmReply(
+  question: string,
+  selectedLanguage: string
+): Promise<string | null> {
+  try {
+    const response = await fetch("https://text.pollinations.ai/", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        messages: [
+          {
+            role: "system",
+            content: `You are a helpful AI assistant. Answer the user's question clearly, accurately, and concisely in ${selectedLanguage}.`,
+          },
+          { role: "user", content: question },
+        ],
+        model: "openai",
+      }),
+      signal: AbortSignal.timeout(12000),
+    });
 
-  if (q === "what is ai" || q.includes("artificial intelligence")) {
-    if (lang === "Hindi") {
-      return "AI (आर्टिफिशियल इंटेलिजेंस) ऐसी तकनीक है जिससे कंप्यूटर और सॉफ़्टवेयर भाषा समझने, डेटा से सीखने, कोडिंग करने और सवालों के जवाब देने जैसे काम कर सकते हैं।";
-    }
-    if (lang === "Hinglish") {
-      return "AI (Artificial Intelligence) ek aisi technology hai jisse software language samajh sakta hai, data se seekh sakta hai, aur coding ya sawalon ke jawab de sakta hai.";
-    }
-    return "Artificial Intelligence (AI) is technology that enables computer systems to learn from data, understand and generate language, write code, and answer questions.";
+    if (!response.ok) return null;
+    const text = (await response.text()).trim();
+    return text.length > 0 ? text : null;
+  } catch {
+    return null;
   }
+}
 
-  if (lang === "Hindi") {
-    return `"${question}" के बारे में: यह विषय अपने मुख्य सिद्धांतों और व्यावहारिक उपयोग पर आधारित है। यदि आप इसका कोई खास उदाहरण या गहराई से विवरण चाहते हैं, तो पूछें।`;
+async function fetchWikipediaSummary(question: string): Promise<string | null> {
+  try {
+    const cleaned = question
+      .replace(/^(what is|what are|who is|who was|explain|define|tell me about)\s+/i, "")
+      .replace(/[?!.]+$/g, "")
+      .trim();
+    if (!cleaned) return null;
+
+    const searchUrl = `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(
+      cleaned
+    )}&format=json&origin=*`;
+    const searchRes = await fetch(searchUrl, { signal: AbortSignal.timeout(6000) });
+    if (!searchRes.ok) return null;
+    const searchData = await searchRes.json();
+    const topTitle = searchData?.query?.search?.[0]?.title;
+    if (!topTitle) return null;
+
+    const summaryUrl = `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(
+      topTitle
+    )}`;
+    const sumRes = await fetch(summaryUrl, { signal: AbortSignal.timeout(6000) });
+    if (!sumRes.ok) return null;
+    const sumData = await sumRes.json();
+    return typeof sumData?.extract === "string" && sumData.extract.trim()
+      ? sumData.extract.trim()
+      : null;
+  } catch {
+    return null;
   }
-  if (lang === "Hinglish") {
-    return `"${question}" ka simple jawab: aap is topic ko step-by-step samajh sakte hain. Agar aapko iska koi specific example ya detail chahiye toh bilkul puchein.`;
-  }
-  return `"${question}" — here is a clear overview: break the topic down into its core concepts, see how each part works together, and test a practical example. Ask if you want more details or a concrete example.`;
 }
 
 export async function POST(req: Request) {
@@ -120,14 +162,6 @@ export async function POST(req: Request) {
       });
     }
 
-    const apiKey = process.env.OPENAI_API_KEY?.trim();
-    if (!apiKey) {
-      return NextResponse.json({
-        reply: getSmartAnswer(trimmed, selectedLanguage),
-        isPersonal: false,
-      });
-    }
-
     const history =
       messages.length > 0
         ? messages.slice(-10).map((m: { role?: string; content?: string }) => ({
@@ -139,42 +173,19 @@ export async function POST(req: Request) {
           }))
         : [{ role: "user" as const, content: trimmed }];
 
-    const response = await fetch("https://api.openai.com/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${apiKey}`,
-      },
-      body: JSON.stringify({
-        model: "gpt-4o-mini",
-        temperature: 0.7,
-        messages: [
-          {
-            role: "system",
-            content: `You are a helpful AI assistant inside HostDesk. Answer EVERY general, educational, coding, science, life, or technical question directly, naturally, and completely in "${selectedLanguage}". Never push human support or tickets for normal questions. Only if the user specifically asks about their personal account, refund, or invoice/billing, tell them to mail the company/website at ${SUPPORT_EMAIL}.`,
-          },
-          ...history,
-        ],
-      }),
-    });
-
-    if (!response.ok) {
-      return NextResponse.json({
-        reply: getSmartAnswer(trimmed, selectedLanguage),
-        isPersonal: false,
-      });
-    }
-
-    const data = await response.json().catch(() => null);
-    const reply = data?.choices?.[0]?.message?.content?.trim();
+    const reply =
+      (await fetchOpenAIReply(history, selectedLanguage)) ||
+      (await fetchPublicLlmReply(trimmed, selectedLanguage)) ||
+      (await fetchWikipediaSummary(trimmed)) ||
+      "I could not reach the AI service right now. Please check your internet connection or API key and try again.";
 
     return NextResponse.json({
-      reply: reply || getSmartAnswer(trimmed, selectedLanguage),
+      reply,
       isPersonal: false,
     });
   } catch {
     return NextResponse.json({
-      reply: getSmartAnswer("your question", selectedLanguage),
+      reply: "Something went wrong while generating the answer. Please try again.",
       isPersonal: false,
     });
   }
