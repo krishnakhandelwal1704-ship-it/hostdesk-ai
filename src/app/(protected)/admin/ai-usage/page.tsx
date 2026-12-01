@@ -1,6 +1,8 @@
 import { getAiUsageStats } from "@/server/ai-usage";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
+export const dynamic = "force-dynamic";
+
 export default async function AdminAiUsagePage() {
   const stats = await getAiUsageStats();
   const maxCalls = Math.max(1, ...stats.daily14d.map((d) => d.calls));

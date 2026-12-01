@@ -3,6 +3,8 @@ import { requireRole } from "@/server/permissions";
 import { Card } from "@/components/ui/card";
 import { UserRoleRow } from "@/components/UserRoleRow";
 
+export const dynamic = "force-dynamic";
+
 export default async function AdminUsersPage() {
   const currentAdmin = await requireRole("admin");
   const users = await listUsers();

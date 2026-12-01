@@ -5,6 +5,8 @@ import { getTicketById } from "@/server/tickets";
 import { TicketWorkspace } from "@/components/TicketWorkspace";
 import { Button } from "@/components/ui/button";
 
+export const dynamic = "force-dynamic";
+
 async function TicketDetailContent({ id }: { id: string }) {
   const data = await getTicketById(id);
   if (!data) {
