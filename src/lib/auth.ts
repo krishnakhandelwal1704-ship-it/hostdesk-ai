@@ -9,8 +9,7 @@ export const auth = betterAuth({
     "http://localhost:3000",
     "https://hostdesk-ai-production.up.railway.app",
     "https://hostdesk-ai-production-68ccff.up.railway.app",
-    env.BETTER_AUTH_URL,
-  ],.filter(Boolean),.filter(Boolean),
+  ],
   database: drizzleAdapter(db, {
     provider: "pg",
     schema: {
