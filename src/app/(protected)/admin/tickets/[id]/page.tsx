@@ -7,6 +7,8 @@ import { getTicketById } from "@/server/tickets";
 import { TicketWorkspace } from "@/components/TicketWorkspace";
 import { Button } from "@/components/ui/button";
 
+export const dynamic = "force-dynamic";
+
 async function AdminTicketDetailContent({ id }: { id: string }) {
   await ensureAdminAccount();
   await requireRole("agent");

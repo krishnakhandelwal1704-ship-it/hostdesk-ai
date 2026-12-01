@@ -10,6 +10,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
+export const dynamic = "force-dynamic";
+
 function formatUtcShort(input: Date | string): string {
   const d = new Date(input);
   if (Number.isNaN(d.getTime())) return "";

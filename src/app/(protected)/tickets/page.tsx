@@ -4,6 +4,8 @@ import { getCustomerTickets } from "@/server/tickets";
 import { CustomerTicketBoard } from "@/components/CustomerTicketBoard";
 import { Button } from "@/components/ui/button";
 
+export const dynamic = "force-dynamic";
+
 async function TicketListContent() {
   const tickets = await getCustomerTickets();
   return <CustomerTicketBoard tickets={tickets} />;

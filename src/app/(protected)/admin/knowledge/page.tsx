@@ -1,6 +1,8 @@
 import { listKnowledgeDocs } from "@/server/knowledge";
 import { KnowledgeManager } from "@/components/KnowledgeManager";
 
+export const dynamic = "force-dynamic";
+
 export default async function AdminKnowledgePage() {
   const docs = await listKnowledgeDocs();
 
