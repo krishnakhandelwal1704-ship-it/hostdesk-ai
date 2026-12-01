@@ -14,9 +14,10 @@ export interface SessionUser {
 }
 
 export async function getOptionalUser(): Promise<SessionUser | null> {
+  const requestHeaders = await headers();
   try {
     const session = await auth.api.getSession({
-      headers: await headers(),
+      headers: requestHeaders,
     });
 
     if (!session?.user?.id) {
