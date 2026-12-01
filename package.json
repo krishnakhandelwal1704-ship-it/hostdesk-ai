@@ -53,13 +53,5 @@
     "typescript": "^5",
     "vitest": "^5.1.0"
   },
-  "packageManager": "pnpm@12.23.0",
-  "pnpm": {
-    "onlyBuiltDependencies": [
-      "esbuild",
-      "sharp",
-      "unrs-resolver",
-      "protobufjs"
-    ]
-  }
+  "packageManager": "pnpm@12.23.0"
 }
