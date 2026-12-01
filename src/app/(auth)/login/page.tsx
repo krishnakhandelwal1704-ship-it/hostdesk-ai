@@ -22,6 +22,13 @@ const loginSchema = z.object({
   password: z.string().min(8, "Password must be at least 8 characters"),
 });
 
+function getTargetRoute(email: string) {
+  const lower = email.trim().toLowerCase();
+  if (lower.startsWith("admin@")) return "/admin";
+  if (lower.startsWith("agent@")) return "/agent";
+  return "/tickets";
+}
+
 export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState("");
@@ -36,14 +43,16 @@ export default function LoginPage() {
   useEffect(() => {
     router.prefetch("/tickets");
     router.prefetch("/agent");
+    router.prefetch("/admin");
   }, [router]);
 
   async function runLogin(targetEmail: string, targetPassword: string) {
     setFormError(null);
     setFieldErrors({});
 
+    const cleanEmail = targetEmail.trim();
     const parsed = loginSchema.safeParse({
-      email: targetEmail.trim(),
+      email: cleanEmail,
       password: targetPassword,
     });
 
@@ -71,14 +80,10 @@ export default function LoginPage() {
         return;
       }
 
-      const lower = parsed.data.email.toLowerCase();
-      const targetUrl =
-        lower.startsWith("admin@") || lower.startsWith("agent@")
-          ? "/agent"
-          : "/tickets";
-
+      const targetUrl = getTargetRoute(parsed.data.email);
       toast.success("Signed in!");
       router.replace(targetUrl);
+      router.refresh();
     } catch {
       setFormError("Unable to sign in right now. Please try again.");
       toast.error("Unable to sign in right now.");
@@ -91,11 +96,11 @@ export default function LoginPage() {
     await runLogin(email, password);
   }
 
-  function fillDemo(demoEmail: string) {
+  async function handleDemoLogin(demoEmail: string) {
+    const demoPassword = "password123";
     setEmail(demoEmail);
-    setPassword("password123");
-    setFormError(null);
-    setFieldErrors({});
+    setPassword(demoPassword);
+    await runLogin(demoEmail, demoPassword);
   }
 
   return (
@@ -158,7 +163,7 @@ export default function LoginPage() {
 
           <div className="border-t border-slate-100 pt-4 space-y-2">
             <p className="text-xs text-slate-500">
-              Demo fill (<code className="text-slate-800">password123</code>):
+              Instant demo login (<code className="text-slate-800">password123</code>):
             </p>
             <div className="grid grid-cols-3 gap-2">
               <Button
@@ -166,7 +171,7 @@ export default function LoginPage() {
                 variant="outline"
                 size="sm"
                 disabled={loading}
-                onClick={() => fillDemo("customer@demo.test")}
+                onClick={() => handleDemoLogin("customer@demo.test")}
               >
                 Customer
               </Button>
@@ -175,7 +180,7 @@ export default function LoginPage() {
                 variant="outline"
                 size="sm"
                 disabled={loading}
-                onClick={() => fillDemo("agent@demo.test")}
+                onClick={() => handleDemoLogin("agent@demo.test")}
               >
                 Agent
               </Button>
@@ -184,7 +189,7 @@ export default function LoginPage() {
                 variant="outline"
                 size="sm"
                 disabled={loading}
-                onClick={() => fillDemo("admin@demo.test")}
+                onClick={() => handleDemoLogin("admin@demo.test")}
               >
                 Admin
               </Button>
@@ -193,7 +198,11 @@ export default function LoginPage() {
 
           <p className="text-center text-sm text-slate-600">
             Don&apos;t have an account?{" "}
-            <Link href="/signup" className="font-medium text-slate-900 underline">
+            <Link
+              href="/signup"
+              prefetch
+              className="font-medium text-slate-900 underline"
+            >
               Create account
             </Link>
           </p>
