@@ -5,11 +5,20 @@ import * as schema from "@/db/schema";
 import { env } from "@/lib/env";
 
 export const auth = betterAuth({
-  trustedOrigins: [
-    "http://localhost:3000",
-    "https://hostdesk-ai-production.up.railway.app",
-    "https://hostdesk-ai-production-68ccff.up.railway.app",
-  ],
+  trustedOrigins: async (request) => {
+    const origins = [
+      "http://localhost:3000",
+      "https://hostdesk-ai-production.up.railway.app",
+      "https://hostdesk-ai-production-68ccff.up.railway.app",
+      env.BETTER_AUTH_URL,
+    ].filter(Boolean) as string[];
+
+    const reqOrigin = request?.headers.get("origin");
+    if (reqOrigin && !origins.includes(reqOrigin)) {
+      origins.push(reqOrigin);
+    }
+    return origins;
+  },
   database: drizzleAdapter(db, {
     provider: "pg",
     schema: {
