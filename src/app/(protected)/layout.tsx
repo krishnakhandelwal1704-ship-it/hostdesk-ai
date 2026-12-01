@@ -3,8 +3,6 @@ import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
 import { SlidebarShell } from "@/components/SlidebarShell";
 
-export const dynamic = "force-dynamic";
-
 type UserRole = "customer" | "agent" | "admin";
 
 export default async function ProtectedLayout({
@@ -16,8 +14,9 @@ export default async function ProtectedLayout({
   let role: UserRole = "customer";
 
   try {
+    const reqHeaders = await headers();
     const session = await auth.api.getSession({
-      headers: await headers(),
+      headers: reqHeaders,
     });
     if (session?.user) {
       userName = session.user.name || session.user.email || "Customer";

@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { z } from "zod";
 import { toast } from "sonner";
 import { signUp } from "@/lib/auth-client";
@@ -23,6 +24,7 @@ const signupSchema = z.object({
 });
 
 export default function SignupPage() {
+  const router = useRouter();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -33,6 +35,10 @@ export default function SignupPage() {
   }>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    router.prefetch("/tickets");
+  }, [router]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -66,8 +72,8 @@ export default function SignupPage() {
         return;
       }
 
-      toast.success("Account created! Opening your dashboard...");
-      window.location.assign("/tickets");
+      toast.success("Account created!");
+      router.replace("/tickets");
     } catch {
       setFormError("Unable to create account right now. Please try again.");
       toast.error("Unable to create account right now.");

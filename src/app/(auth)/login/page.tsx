@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { z } from "zod";
 import { toast } from "sonner";
 import { signIn } from "@/lib/auth-client";
@@ -22,6 +23,7 @@ const loginSchema = z.object({
 });
 
 export default function LoginPage() {
+  const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fieldErrors, setFieldErrors] = useState<{
@@ -30,6 +32,11 @@ export default function LoginPage() {
   }>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    router.prefetch("/tickets");
+    router.prefetch("/agent");
+  }, [router]);
 
   async function runLogin(targetEmail: string, targetPassword: string) {
     setFormError(null);
@@ -67,11 +74,11 @@ export default function LoginPage() {
       const lower = parsed.data.email.toLowerCase();
       const targetUrl =
         lower.startsWith("admin@") || lower.startsWith("agent@")
-          ? "/agent/tickets"
+          ? "/agent"
           : "/tickets";
 
-      toast.success("Signed in successfully");
-      window.location.assign(targetUrl);
+      toast.success("Signed in!");
+      router.replace(targetUrl);
     } catch {
       setFormError("Unable to sign in right now. Please try again.");
       toast.error("Unable to sign in right now.");
