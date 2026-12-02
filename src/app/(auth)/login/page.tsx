@@ -78,8 +78,7 @@ export default function LoginPage() {
           : "/tickets";
 
       toast.success("Signed in!");
-      router.replace(targetUrl);
-      router.refresh();
+      window.location.href = targetUrl;
     } catch {
       setFormError("Unable to sign in right now. Please try again.");
       toast.error("Unable to sign in right now.");
