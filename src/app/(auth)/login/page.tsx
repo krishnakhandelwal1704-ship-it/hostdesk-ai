@@ -22,13 +22,6 @@ const loginSchema = z.object({
   password: z.string().min(8, "Password must be at least 8 characters"),
 });
 
-function getTargetRoute(email: string) {
-  const lower = email.trim().toLowerCase();
-  if (lower.startsWith("admin@")) return "/admin";
-  if (lower.startsWith("agent@")) return "/agent";
-  return "/tickets";
-}
-
 export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState("");
@@ -43,16 +36,14 @@ export default function LoginPage() {
   useEffect(() => {
     router.prefetch("/tickets");
     router.prefetch("/agent");
-    router.prefetch("/admin");
   }, [router]);
 
   async function runLogin(targetEmail: string, targetPassword: string) {
     setFormError(null);
     setFieldErrors({});
 
-    const cleanEmail = targetEmail.trim();
     const parsed = loginSchema.safeParse({
-      email: cleanEmail,
+      email: targetEmail.trim(),
       password: targetPassword,
     });
 
@@ -80,7 +71,12 @@ export default function LoginPage() {
         return;
       }
 
-      const targetUrl = getTargetRoute(parsed.data.email);
+      const lower = parsed.data.email.toLowerCase();
+      const targetUrl =
+        lower.startsWith("admin@") || lower.startsWith("agent@")
+          ? "/agent"
+          : "/tickets";
+
       toast.success("Signed in!");
       router.replace(targetUrl);
       router.refresh();
@@ -97,10 +93,9 @@ export default function LoginPage() {
   }
 
   async function handleDemoLogin(demoEmail: string) {
-    const demoPassword = "password123";
     setEmail(demoEmail);
-    setPassword(demoPassword);
-    await runLogin(demoEmail, demoPassword);
+    setPassword("password123");
+    await runLogin(demoEmail, "password123");
   }
 
   return (
@@ -163,7 +158,7 @@ export default function LoginPage() {
 
           <div className="border-t border-slate-100 pt-4 space-y-2">
             <p className="text-xs text-slate-500">
-              Instant demo login (<code className="text-slate-800">password123</code>):
+              Demo login (<code className="text-slate-800">password123</code>):
             </p>
             <div className="grid grid-cols-3 gap-2">
               <Button
